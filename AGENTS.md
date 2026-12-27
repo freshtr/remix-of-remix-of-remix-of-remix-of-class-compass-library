@@ -96,6 +96,6 @@ use the editor.
 - Keep /music, /radio, /freshflix, /tv, /tube and /games in separate section layouts with catalog-only search adapters and theme keys; keep shared audio mounted in __root so navigation does not stop playback. Legacy media addresses redirect permanently to their canonical section.
 
 ## Bookshop
-- Bookshop is the default entrance under /bookshop; free Library lives at /library with its original class/document routes, preserving catalog isolation.
+- The free Library at /library is the default entrance (/ redirects there, by owner request); Bookshop lives under /bookshop, preserving catalog isolation.
 - Bake owner Bookshop snapshots with scripts/build-bookshop-catalog.py into bounded public/bookshop/data pages and detail shards; the reader shares server asset-binding and browser-file reads to avoid full-catalog imports.
 - Keep Bookshop hub paths shared by sitemap and Pages export; detail URLs use the Pages app shell rather than exporting tens of thousands of HTML pages.
