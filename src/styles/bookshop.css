@@ -26,8 +26,7 @@
 
 .bookshop-cover { position:relative; overflow:hidden; padding:0; min-height:0; }
 .bookshop-cover img { width:100%; height:100%; object-fit:contain; aspect-ratio:3/4; background:var(--muted); }
-.bookshop-cover:has(img[hidden])::after { content:"Cover unavailable"; position:absolute; inset:0; display:grid; place-items:center; font-size:14px; }
-.bookshop-cover:not(:has(img)) { padding:16px; }
+.bookshop-cover--empty { padding:16px; }
 .bookshop-filters { display:flex; flex-wrap:wrap; gap:8px; }
 .bookshop-pagination { display:flex; justify-content:center; align-items:center; gap:16px; margin:28px 0; flex-wrap:wrap; }
 .bookshop-pagination button { padding:10px 14px; border:1px solid var(--border); border-radius:6px; }
@@ -39,5 +38,3 @@
 .bookshop-cover-placeholder { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:16px; }
 .bookshop-cover-placeholder strong { font-size:18px; letter-spacing:normal; overflow-wrap:anywhere; }
 .bookshop-cover img { position:relative; z-index:1; }
-.bookshop-cover:has(img[hidden])::after { display:none; }
-.bookshop-cover:not(:has(img)) .bookshop-cover-placeholder { display:none; }

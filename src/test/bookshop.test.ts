@@ -55,7 +55,7 @@ describe('Bookshop imported catalog', () => {
     expect(book?.id).toBe(page.items[0]?.id);
     expect(book).not.toHaveProperty('demo');
     expect(await catalog.readBook('missing')).toBeNull();
-    for (const file of readdirSync(resolve(root, 'books'))) expect(statSync(resolve(root, 'books', file)).size).toBeLessThan(150000);
+    for (const file of readdirSync(resolve(root, 'books'))) expect(statSync(resolve(root, 'books', file)).size).toBeLessThan(20000);
   });
   it('exports bounded hubs and the free library rather than 30,392 detail pages', () => {
     const paths = bookshopPaths();
@@ -74,12 +74,43 @@ it('keeps Bookshop publishing hubs within the existing static page budget', asyn
   expect(githubPagesPaths().length).toBeLessThanOrEqual(MAX_STATIC_PAGES);
 });
 
-it('search loads small card shards, never full detail shards, and limits popup results to eight', async () => {
+it('search reads only the seller index, and limits popup results to eight', async () => {
   const paths: string[] = [];
   const reader = createBookshopReader(async <T,>(path: string) => { paths.push(path); return readJson<T>(path); });
   const result = await reader.browse({ collection: 'all', seller: 'pakwa', limit: 8 });
   expect(result.items).toHaveLength(8);
-  expect(paths.some(path => path.includes('/cards/'))).toBe(true);
-  expect(paths.some(path => path.includes('/books/'))).toBe(false);
-  for (const file of readdirSync(resolve(root, 'cards'))) expect(statSync(resolve(root, 'cards', file)).size).toBeLessThan(70000);
+  expect(paths).toEqual(['/bookshop/data/search/pakwa.json']);
+});
+
+it('downloads each seller index once, however often the visitor searches, sorts or changes page', async () => {
+  const paths: string[] = [];
+  const reader = createBookshopReader(async <T,>(path: string) => { paths.push(path); return readJson<T>(path); }, { cache: true });
+  await reader.browse({ collection: 'all', q: 'atlas' });
+  await reader.browse({ collection: 'all', q: 'atlas', page: 2 });
+  await reader.browse({ collection: 'all', q: 'dictionary', sort: 'title-desc' });
+  await reader.browse({ collection: 'all', seller: 'cemo' });
+  expect(paths).toHaveLength(bookshopManifest.sellers.length);
+  expect(new Set(paths).size).toBe(paths.length);
+});
+
+it('shows a searched book exactly as the unfiltered shelf does', async () => {
+  const shelf = (await catalog.browse({ collection: 'all', page: 40 })).items;
+  for (const book of shelf.slice(0, 12)) {
+    const found = (await catalog.browse({ collection: 'all', seller: book.seller, q: book.title })).items.find(item => item.id === book.id);
+    expect(found).toBeDefined();
+    for (const field of ['title', 'author', 'thumbnail', 'seller', 'categoryId', 'classIds', 'currency'] as const) expect(found?.[field]).toEqual(book[field]);
+    expect(formatPrice(found ?? book)).toBe(formatPrice(book));
+  }
+});
+
+it('retries a seller index whose download failed', async () => {
+  let fail = true;
+  const reader = createBookshopReader(async <T,>(path: string) => { if (fail) throw new Error('offline'); return readJson<T>(path); }, { cache: true });
+  await expect(reader.browse({ collection: 'all', seller: 'pakwa' })).rejects.toThrow();
+  fail = false;
+  expect((await reader.browse({ collection: 'all', seller: 'pakwa' })).total).toBe(17);
+});
+
+it('leaves no leftover placeholder codes in book descriptions', () => {
+  for (const file of readdirSync(resolve(root, 'books'))) for (const book of Object.values(JSON.parse(readFileSync(resolve(root, 'books', file), 'utf8')) as Record<string, { description?: string }>)) expect(book.description ?? '').not.toMatch(/^\$[0-9a-z]{1,4}$/i);
 });
